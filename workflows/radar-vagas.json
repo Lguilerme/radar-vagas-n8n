@@ -1,0 +1,366 @@
+{
+  "name": "radar de vagas",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "hour": 19,
+              "minute": 30
+            }
+          ]
+        },
+        "simple": false,
+        "maxResults": 30,
+        "filters": {
+          "q": "from:(jobalerts-noreply@linkedin.com OR sugestaovagas@catho.com.br OR vagas@catho.com.br OR alerts@infojobs.com.br OR infojobs.com.br)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        128
+      ],
+      "id": "caaa6267-c3c9-4934-8cae-fed86a3be9c7",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_NO_N8N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=Você é um especialista em recrutamento técnico de Dados. Analise o texto extraído de um e-mail de alerta de vagas e avalie CADA vaga individualmente frente ao meu perfil.\n\n### MEU PERFIL E OBJETIVOS:\n- Momento atual: Analista de Dados Jr com foco em transição para Engenharia de Dados.\n- Cargos-alvo: Analista de Dados Pleno, Engenheiro de Dados Júnior ou Engenheiro de Dados Pleno (incluindo BI / Analytics Engineer).\n- Stack técnica: SQL Server, MySQL, SQLite, T-SQL, Python (Pandas, NumPy, Requests, Scikit-Learn, XGBoost), Power BI (DAX, Power Query), Excel Avançado, VBA, ETL/ELT, APIs REST, Arquitetura Medalhão, Modelagem Dimensional, AWS e GCP.\n- Experiência relevante: Automação de fluxos ETL (redução de tempo de processamento em 50%), consultas em lote no SQL Server, criação de KPIs/indicadores operacionais e roteirização.\n\n### REGRAS DE ELIMINAÇÃO (DESCARTAR IMEDIATAMENTE):\n- Vagas focadas em atendimento ao cliente, suporte técnico comercial, telemarketing, vendas ou administrativo sem foco técnico em dados.\n- Vagas que exijam senioridade acima de Pleno (Sênior, Especialista, Staff, Tech Lead) ou stack completamente fora de dados.\n\n### CRITÉRIO DE APROVAÇÃO:\n- Aprove apenas vagas com aderência >= 70% ao meu perfil e objetivos.\n- Se nenhuma vaga for aprovada, retorne quantidade_aprovadas = 0 e string vazia em resumo_html.\n\n### FORMATO DOS CAMPOS DE SAÍDA:\n- quantidade_aprovadas: número inteiro com o total de vagas aprovadas.\n- resumo_html: HTML limpo e organizado (usando <h3>, <p>, <b>, <ul>/<li> e <a href='...'>Ver vaga</a>) contendo para cada vaga: Cargo, Empresa, Modelo (Remoto/Híbrido/Presencial), Aderência (%), Requisitos atendidos, Pontos de atenção e o Link direto extraído do e-mail.\n\n### CONTEÚDO DO E-MAIL DE VAGAS:\n{{ $('Code in JavaScript').item.json.emails_consolidados }}\n### MEU CURRÍCULO ATUALIZADO:\n{{ $json.data }}\n### MEU PORTFÓLIO DE PROJETOS NO GITHUB:\n{{ $('Resumo GitHub').item.json.github_resumo }}\n",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1488,
+        128
+      ],
+      "id": "0727e6e4-2d46-4856-8892-87205cafe269",
+      "name": "Basic LLM Chain",
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        400
+      ],
+      "id": "3ed195d0-50c0-43f4-b8c6-4fed9c35112e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CONFIGURE_NO_N8N",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"quantidade_aprovadas\": 1,\n  \"resumo_html\": \"<h3>Analista de Dados Pleno - Empresa X</h3><p><b>Modelo:</b> Híbrido | <b>Aderência:</b> 85%</p><p><b>Requisitos atendidos:</b> SQL, Python, Power BI.</p><a href='https://link-da-vaga'>Ver vaga</a><hr>\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1632,
+        400
+      ],
+      "id": "09595210-1058-4eb1-8dec-572ab7f66b9e",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2741bcd5-314b-4732-a1ca-4709dc22ea54",
+              "leftValue": "={{ $json.output.quantidade_aprovadas }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1872,
+        128
+      ],
+      "id": "4091a4e8-3466-41c9-8715-222b61ee59e4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "seu-email@gmail.com",
+        "subject": "=🎯 Radar de Vagas ({{ $json.output.quantidade_aprovadas }} compatíveis) - {{ $now.format('dd/MM/yyyy') }}",
+        "message": "={{ $('Basic LLM Chain').item.json.output.resumo_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2272,
+        -64
+      ],
+      "id": "f56a20a4-7d56-486c-92a6-1ad375968e7a",
+      "name": "Send a message",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_NO_N8N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst consolidados = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const json = items[i].json;\n  const assunto = json.subject || 'Sem assunto';\n  const remetente = json.from?.value?.[0]?.address || json.address || 'Desconhecido';\n\n  // Prioriza 'text' (mais limpo); se não existir, usa 'textAsHtml' ou 'html'\n  let corpo = json.text || json.textAsHtml || json.html || '';\n\n  // Remove tags HTML se o conteúdo tiver vindo com marcação\n  corpo = corpo\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, '')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n  consolidados.push(\n    `--- E-MAIL ${i + 1} ---\\nRemetente: ${remetente}\\nAssunto: ${assunto}\\nConteúdo:\\n${corpo}`\n  );\n}\n\nreturn [\n  {\n    json: {\n      total_emails: items.length,\n      emails_consolidados: consolidados.join('\\n\\n')\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        128
+      ],
+      "id": "ece351c8-a635-4197-99b6-129a1bf8e278",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "SEU_FILE_ID_DO_GOOGLE_DRIVE",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        544,
+        128
+      ],
+      "id": "6f1402f1-b8ab-4689-bedd-d528f6f861cb",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "CONFIGURE_NO_N8N",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        128
+      ],
+      "id": "8559d3b6-7e1e-4df8-8124-f9287326dcb8",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/users/SEU_USUARIO_GITHUB/repos?sort=updated&per_page=15",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-radar-vagas"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        128
+      ],
+      "id": "f588ba23-eab5-4f7c-b15a-91cd87add9b8",
+      "name": "GitHub API"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Filtra repositórios que não são forks (foca nos seus projetos autorais)\nconst repos = items\n  .map(item => item.json)\n  .filter(r => r && r.name && !r.fork)\n  .map(r => {\n    const lang = r.language || 'N/A';\n    const desc = r.description || 'Sem descrição';\n    const topics = Array.isArray(r.topics) && r.topics.length > 0\n      ? ` | Tags: ${r.topics.join(', ')}`\n      : '';\n    return `- ${r.name} (${lang}${topics}): ${desc} | ${r.html_url}`;\n  });\n\nreturn [\n  {\n    json: {\n      total_repos: repos.length,\n      github_resumo: repos.join('\\n')\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        128
+      ],
+      "id": "83babe09-cb47-4f0e-b72a-1fa02561e55b",
+      "name": "Resumo GitHub"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "GitHub API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub API": {
+      "main": [
+        [
+          {
+            "node": "Resumo GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo GitHub": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "tags": []
+}
